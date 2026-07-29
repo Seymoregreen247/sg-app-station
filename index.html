@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071d49">
+<title>SG App Station</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#071d49;--ink:#050e24;--red:#d71936;--gold:#f0b323;--line:#1c2c52;--muted:#8b96b8;--card:#0b1a3d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#eef1f8;font-family:Inter,Arial,sans-serif}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+
+  header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px clamp(16px,4vw,44px);background:rgba(5,14,36,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:42px;height:42px;border-radius:8px;background:var(--red);display:grid;place-items:center;font:900 15px Barlow Condensed,sans-serif}
+  .brand-name{font:900 26px/.9 Barlow Condensed,sans-serif;letter-spacing:.5px}
+  .brand-sub{font:700 9px JetBrains Mono,monospace;letter-spacing:3px;color:var(--gold);margin-top:3px}
+  .manage-btn{border:1px solid var(--line);background:transparent;color:#eef1f8;padding:9px 16px;border-radius:6px;font-weight:700;font-size:12px;letter-spacing:.5px}
+  .manage-btn:hover{border-color:var(--gold)}
+
+  main{max-width:1280px;margin:auto;padding:clamp(24px,4vw,52px)}
+
+  .status-strip{display:flex;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:34px}
+  .status-cell{flex:1;background:var(--card);padding:16px 18px;min-width:100px}
+  .status-num{font:900 30px/1 Barlow Condensed,sans-serif;color:var(--gold)}
+  .status-label{font:700 10px JetBrains Mono,monospace;letter-spacing:2px;color:var(--muted);margin-top:4px;text-transform:uppercase}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+  .filter{border:1px solid var(--line);background:transparent;color:var(--muted);padding:8px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.3px}
+  .filter.on{background:var(--red);border-color:var(--red);color:#fff}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .app-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:.15s}
+  .app-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+  .app-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .app-name{font:900 21px/1.05 Barlow Condensed,sans-serif}
+  .tag{display:inline-block;font:700 9px JetBrains Mono,monospace;letter-spacing:1.5px;color:var(--ink);background:var(--gold);padding:4px 8px;border-radius:4px;white-space:nowrap;text-transform:uppercase}
+  .app-desc{font-size:12.5px;color:var(--muted);line-height:1.55;flex:1}
+  .app-actions{display:flex;gap:8px}
+  .launch{flex:1;text-align:center;text-decoration:none;background:var(--red);color:#fff;padding:11px;border-radius:6px;font-weight:800;font-size:12.5px;letter-spacing:.4px}
+  .launch:hover{background:#b41229}
+  .icon-btn{border:1px solid var(--line);background:transparent;color:var(--muted);width:38px;border-radius:6px;font-size:14px}
+  .icon-btn:hover{border-color:var(--red);color:var(--red)}
+
+  .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)}
+
+  .overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(2,6,18,.86);padding:18px;align-items:center;justify-content:center}
+  .overlay.open{display:flex}
+  .modal{background:var(--ink);border:1px solid var(--line);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:10px}
+  .modal-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:var(--navy);padding:16px 20px;border-bottom:1px solid var(--line)}
+  .modal-title{font:900 20px Barlow Condensed,sans-serif;letter-spacing:.5px}
+  .close{border:0;background:transparent;color:#fff;font-size:22px}
+  .modal-body{padding:22px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font:700 10px JetBrains Mono,monospace;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+  .field input,.field select,.field textarea{width:100%;background:var(--card);border:1px solid var(--line);color:#eef1f8;padding:11px;border-radius:6px;outline:none}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+  .add-btn{width:100%;border:0;background:var(--red);color:#fff;padding:14px;border-radius:6px;font-weight:800;letter-spacing:.4px;margin-top:6px}
+  .save-msg{font-size:11px;color:var(--muted);margin-top:8px;min-height:16px}
+  .manage-list{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .manage-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .manage-row-name{font-weight:800}
+  .manage-row-url{font-size:11px;color:var(--muted);word-break:break-all}
+  .row-actions{display:flex;gap:6px;flex-shrink:0}
+  .pin-wrap{max-width:260px;margin:40px auto;text-align:center}
+  .pin-wrap input{text-align:center;letter-spacing:6px;font-size:18px}
+  .pin-error{color:var(--red);font-size:12px;margin-top:10px;min-height:16px}
+
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">SG</div>
+      <div>
+        <div class="brand-name">APP STATION</div>
+        <div class="brand-sub">SEYMORE GREEN CONTROL</div>
+      </div>
+    </div>
+    <button class="manage-btn" onclick="openManage()">MANAGE</button>
+  </header>
+
+  <main>
+    <div class="status-strip" id="status-strip"></div>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="app-grid"></div>
+  </main>
+
+  <div class="overlay" id="manage-overlay">
+    <div class="modal">
+      <div class="modal-head"><div class="modal-title">MANAGE APP STATION</div><button class="close" onclick="closeOverlay()">×</button></div>
+      <div class="modal-body" id="manage-body"></div>
+    </div>
+  </div>
+
+<script>
+  const ADMIN_PIN = "239367";
+  const GOOGLE_SHEETS_WEBHOOK_URL = "PASTE_YOUR_APP_STATION_WEBHOOK_URL_HERE";
+  const TAGS = ["Lane 1","Lane 2","Lane 3","Tools","Other"];
+
+  let apps = [
+    {id:"a1",name:"Top 10 Tees",url:"https://REPLACE-WITH-YOUR-NETLIFY-URL.netlify.app",desc:"Ten designs, PayPal checkout, admin panel.",tag:"Lane 1"},
+    {id:"a2",name:"SG Automation Platform",url:"https://sg-automation-platform.netlify.app",desc:"QR codes, client records, pricing bundles.",tag:"Tools"}
+  ];
+  let manageUnlocked = false;
+  let activeFilter = "All";
+
+  function escapeXml(v){return String(v).replace(/[<>&'"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;","'":"&apos;",'"':"&quot;"}[c]))}
+
+  function renderStatusStrip(){
+    const counts = {};
+    TAGS.forEach(t=>counts[t]=0);
+    apps.forEach(a=>{counts[a.tag]=(counts[a.tag]||0)+1});
+    const cells = [{label:"Total Apps",num:apps.length}, ...TAGS.map(t=>({label:t,num:counts[t]||0}))];
+    document.getElementById("status-strip").innerHTML = cells.map(c=>`<div class="status-cell"><div class="status-num">${c.num}</div><div class="status-label">${escapeXml(c.label)}</div></div>`).join("");
+  }
+
+  function renderFilters(){
+    const all = ["All", ...TAGS];
+    document.getElementById("filters").innerHTML = all.map(t=>`<button class="filter ${activeFilter===t?"on":""}" onclick="setFilter('${t}')">${escapeXml(t)}</button>`).join("");
+  }
+  function setFilter(t){activeFilter=t;renderGrid();renderFilters()}
+
+  function renderGrid(){
+    const grid = document.getElementById("app-grid");
+    const list = apps.filter(a=>activeFilter==="All"||a.tag===activeFilter);
+    if(!list.length){grid.innerHTML=`<div class="empty">No apps here yet. Hit MANAGE to add one.</div>`;return}
+    grid.innerHTML = list.map(a=>`
+      <div class="app-card">
+        <div class="app-top"><div class="app-name">${escapeXml(a.name)}</div><span class="tag">${escapeXml(a.tag)}</span></div>
+        <div class="app-desc">${escapeXml(a.desc||"")}</div>
+        <div class="app-actions"><a class="launch" href="${escapeXml(a.url)}" target="_blank" rel="noopener">LAUNCH</a></div>
+      </div>`).join("");
+  }
+
+  function renderAll(){renderStatusStrip();renderFilters();renderGrid()}
+
+  function openManage(){document.getElementById("manage-overlay").classList.add("open");renderManageBody()}
+  function closeOverlay(){document.getElementById("manage-overlay").classList.remove("open")}
+
+  function renderManageBody(){
+    const body = document.getElementById("manage-body");
+    if(!manageUnlocked){
+      body.innerHTML = `<div class="pin-wrap"><label style="display:block;font:700 10px JetBrains Mono,monospace;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px">ENTER MANAGER PIN</label><input id="pin-input" type="password" inputmode="numeric" autofocus><button class="add-btn" onclick="checkPin()">UNLOCK</button><div class="pin-error" id="pin-error"></div></div>`;
+      const pin = document.getElementById("pin-input");
+      pin.addEventListener("keydown", e=>{if(e.key==="Enter")checkPin()});
+      return;
+    }
+    body.innerHTML = `
+      <div class="field"><label>App Name</label><input id="new-name" placeholder="e.g. Beyond Da Bounce"></div>
+      <div class="field"><label>Launch URL</label><input id="new-url" placeholder="https://your-app.netlify.app"></div>
+      <div class="field"><label>Short Description</label><input id="new-desc" placeholder="One line — what it does"></div>
+      <div class="field"><label>Category</label><select id="new-tag">${TAGS.map(t=>`<option value="${t}">${t}</option>`).join("")}</select></div>
+      <button class="add-btn" onclick="addApp()">ADD APP</button>
+      <div class="save-msg" id="add-msg"></div>
+      <div class="manage-list">
+        ${apps.map(a=>`
+          <div class="manage-row">
+            <div><div class="manage-row-name">${escapeXml(a.name)} <span class="tag" style="margin-left:6px">${escapeXml(a.tag)}</span></div><div class="manage-row-url">${escapeXml(a.url)}</div></div>
+            <div class="row-actions"><button class="icon-btn" onclick="removeApp('${a.id}')" title="Delete">✕</button></div>
+          </div>`).join("")}
+      </div>`;
+  }
+
+  function checkPin(){
+    const val = document.getElementById("pin-input")?.value.trim();
+    if(val===ADMIN_PIN){manageUnlocked=true;renderManageBody()}
+    else{const err=document.getElementById("pin-error");if(err)err.textContent="Incorrect PIN. Try again."}
+  }
+
+  async function addApp(){
+    const name=(document.getElementById("new-name")?.value||"").trim();
+    const url=(document.getElementById("new-url")?.value||"").trim();
+    const desc=(document.getElementById("new-desc")?.value||"").trim();
+    const tag=document.getElementById("new-tag")?.value||"Other";
+    const msg=document.getElementById("add-msg");
+    if(!name){if(msg)msg.textContent="Give it a name.";return}
+    if(!/^https?:\/\//i.test(url)){if(msg)msg.textContent="Enter a full URL, starting with https://";return}
+    apps.push({id:"a"+Date.now(),name,url,desc,tag});
+    const ok = await saveSettings();
+    renderAll();
+    renderManageBody();
+    const newMsg=document.getElementById("add-msg");
+    if(newMsg)newMsg.textContent=ok?`"${name}" added — live in the station.`:`"${name}" saved on this device, but couldn't sync — check your connection.`;
+  }
+
+  async function removeApp(id){
+    apps = apps.filter(a=>a.id!==id);
+    await saveSettings();
+    renderAll();
+    renderManageBody();
+  }
+
+  async function saveSettings(){
+    if(GOOGLE_SHEETS_WEBHOOK_URL.includes("PASTE_YOUR"))return false;
+    try{
+      await fetch(GOOGLE_SHEETS_WEBHOOK_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type:"settings",settings:{apps}})});
+      return true;
+    }catch(e){console.error("Could not save App Station settings",e);return false}
+  }
+
+  async function loadSettings(){
+    if(GOOGLE_SHEETS_WEBHOOK_URL.includes("PASTE_YOUR"))return;
+    try{
+      const res = await fetch(`${GOOGLE_SHEETS_WEBHOOK_URL}?type=settings`);
+      const settings = await res.json();
+      if(settings && Array.isArray(settings.apps) && settings.apps.length) apps = settings.apps;
+    }catch(e){console.error("Could not load App Station settings",e)}
+  }
+
+  document.getElementById("manage-overlay").addEventListener("click", e=>{if(e.target.id==="manage-overlay")closeOverlay()});
+  document.addEventListener("keydown", e=>{if(e.key==="Escape")closeOverlay()});
+
+  (async()=>{await loadSettings();renderAll()})();
+</script>
+</body>
+</html>

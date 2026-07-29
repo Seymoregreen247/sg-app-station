@@ -40,13 +40,21 @@
   .app-card:hover{border-color:var(--gold);transform:translateY(-2px)}
   .app-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .app-name{font:900 21px/1.05 Barlow Condensed,sans-serif}
+  .badge-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
   .tag{display:inline-block;font:700 9px JetBrains Mono,monospace;letter-spacing:1.5px;color:var(--ink);background:var(--gold);padding:4px 8px;border-radius:4px;white-space:nowrap;text-transform:uppercase}
+  .status-badge{display:inline-block;font:700 9px JetBrains Mono,monospace;letter-spacing:1.5px;padding:4px 8px;border-radius:4px;white-space:nowrap;text-transform:uppercase;color:#fff}
+  .status-live{background:#1b8a4a}
+  .status-progress{background:#b6811a}
+  .status-paused{background:#5a6377}
   .app-desc{font-size:12.5px;color:var(--muted);line-height:1.55;flex:1}
   .app-actions{display:flex;gap:8px}
   .launch{flex:1;text-align:center;text-decoration:none;background:var(--red);color:#fff;padding:11px;border-radius:6px;font-weight:800;font-size:12.5px;letter-spacing:.4px}
   .launch:hover{background:#b41229}
   .icon-btn{border:1px solid var(--line);background:transparent;color:var(--muted);width:38px;border-radius:6px;font-size:14px}
   .icon-btn:hover{border-color:var(--red);color:var(--red)}
+  .info-panel{background:var(--ink);border:1px dashed var(--line);border-radius:6px;padding:12px;font-size:11.5px;color:var(--muted);line-height:1.6;display:none}
+  .info-panel.open{display:block}
+  .info-panel b{color:#eef1f8}
 
   .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)}
 
@@ -105,13 +113,15 @@
   const ADMIN_PIN = "239367";
   const GOOGLE_SHEETS_WEBHOOK_URL = "PASTE_YOUR_APP_STATION_WEBHOOK_URL_HERE";
   const TAGS = ["Lane 1","Lane 2","Lane 3","Tools","Other"];
+  const STATUSES = ["Live","In Progress","Paused"];
 
   let apps = [
-    {id:"a1",name:"Top 10 Tees",url:"https://REPLACE-WITH-YOUR-NETLIFY-URL.netlify.app",desc:"Ten designs, PayPal checkout, admin panel.",tag:"Lane 1"},
-    {id:"a2",name:"SG Automation Platform",url:"https://sg-automation-platform.netlify.app",desc:"QR codes, client records, pricing bundles.",tag:"Tools"}
+    {id:"a1",name:"Top 10 Tees",url:"https://REPLACE-WITH-YOUR-NETLIFY-URL.netlify.app",desc:"Ten designs, PayPal checkout, admin panel.",tag:"Lane 1",status:"Live",notes:"Sneaker-culture t-shirt storefront. PIN-locked admin: photos, prices, colors, discount codes, free shipping over $99.",repo:"Top10tees",sheet:"Top 10 Tees — Orders"},
+    {id:"a2",name:"SG Automation Platform",url:"https://sg-automation-platform.netlify.app",desc:"QR codes, client records, pricing bundles.",tag:"Tools",status:"Live",notes:"QR code generator with Print tab and client records.",repo:"sg-automation-platform",sheet:""}
   ];
   let manageUnlocked = false;
   let activeFilter = "All";
+  let openInfoId = null;
 
   function escapeXml(v){return String(v).replace(/[<>&'"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;","'":"&apos;",'"':"&quot;"}[c]))}
 
@@ -129,17 +139,26 @@
   }
   function setFilter(t){activeFilter=t;renderGrid();renderFilters()}
 
+  function statusClass(s){return s==="Live"?"status-live":s==="Paused"?"status-paused":"status-progress"}
+
   function renderGrid(){
     const grid = document.getElementById("app-grid");
     const list = apps.filter(a=>activeFilter==="All"||a.tag===activeFilter);
     if(!list.length){grid.innerHTML=`<div class="empty">No apps here yet. Hit MANAGE to add one.</div>`;return}
     grid.innerHTML = list.map(a=>`
       <div class="app-card">
-        <div class="app-top"><div class="app-name">${escapeXml(a.name)}</div><span class="tag">${escapeXml(a.tag)}</span></div>
+        <div class="app-top"><div class="app-name">${escapeXml(a.name)}</div><div class="badge-row"><span class="status-badge ${statusClass(a.status||"In Progress")}">${escapeXml(a.status||"In Progress")}</span><span class="tag">${escapeXml(a.tag)}</span></div></div>
         <div class="app-desc">${escapeXml(a.desc||"")}</div>
-        <div class="app-actions"><a class="launch" href="${escapeXml(a.url)}" target="_blank" rel="noopener">LAUNCH</a></div>
+        <div class="app-actions"><a class="launch" href="${escapeXml(a.url)}" target="_blank" rel="noopener">LAUNCH</a><button class="icon-btn" onclick="toggleInfo('${a.id}')" title="Details">i</button></div>
+        <div class="info-panel ${openInfoId===a.id?"open":""}" id="info-${a.id}">
+          ${a.notes?`<div style="margin-bottom:6px">${escapeXml(a.notes)}</div>`:""}
+          ${a.repo?`<div><b>Repo:</b> ${escapeXml(a.repo)}</div>`:""}
+          ${a.sheet?`<div><b>Sheet:</b> ${escapeXml(a.sheet)}</div>`:""}
+          ${!a.notes&&!a.repo&&!a.sheet?`<div>No extra reference details added yet.</div>`:""}
+        </div>
       </div>`).join("");
   }
+  function toggleInfo(id){openInfoId=openInfoId===id?null:id;renderGrid()}
 
   function renderAll(){renderStatusStrip();renderFilters();renderGrid()}
 
@@ -158,13 +177,21 @@
       <div class="field"><label>App Name</label><input id="new-name" placeholder="e.g. Beyond Da Bounce"></div>
       <div class="field"><label>Launch URL</label><input id="new-url" placeholder="https://your-app.netlify.app"></div>
       <div class="field"><label>Short Description</label><input id="new-desc" placeholder="One line — what it does"></div>
-      <div class="field"><label>Category</label><select id="new-tag">${TAGS.map(t=>`<option value="${t}">${t}</option>`).join("")}</select></div>
+      <div style="display:flex;gap:12px">
+        <div class="field" style="flex:1"><label>Category</label><select id="new-tag">${TAGS.map(t=>`<option value="${t}">${t}</option>`).join("")}</select></div>
+        <div class="field" style="flex:1"><label>Status</label><select id="new-status">${STATUSES.map(s=>`<option value="${s}">${s}</option>`).join("")}</select></div>
+      </div>
+      <div class="field"><label>Reference Notes</label><textarea id="new-notes" rows="2" placeholder="Key functions, quirks, anything future-you needs to remember"></textarea></div>
+      <div style="display:flex;gap:12px">
+        <div class="field" style="flex:1"><label>GitHub Repo (optional)</label><input id="new-repo" placeholder="e.g. Top10tees"></div>
+        <div class="field" style="flex:1"><label>Google Sheet (optional)</label><input id="new-sheet" placeholder="e.g. Top 10 Tees — Orders"></div>
+      </div>
       <button class="add-btn" onclick="addApp()">ADD APP</button>
       <div class="save-msg" id="add-msg"></div>
       <div class="manage-list">
         ${apps.map(a=>`
           <div class="manage-row">
-            <div><div class="manage-row-name">${escapeXml(a.name)} <span class="tag" style="margin-left:6px">${escapeXml(a.tag)}</span></div><div class="manage-row-url">${escapeXml(a.url)}</div></div>
+            <div><div class="manage-row-name">${escapeXml(a.name)} <span class="tag" style="margin-left:6px">${escapeXml(a.tag)}</span> <span class="status-badge ${statusClass(a.status||"In Progress")}" style="margin-left:4px">${escapeXml(a.status||"In Progress")}</span></div><div class="manage-row-url">${escapeXml(a.url)}</div></div>
             <div class="row-actions"><button class="icon-btn" onclick="removeApp('${a.id}')" title="Delete">✕</button></div>
           </div>`).join("")}
       </div>`;
@@ -181,10 +208,14 @@
     const url=(document.getElementById("new-url")?.value||"").trim();
     const desc=(document.getElementById("new-desc")?.value||"").trim();
     const tag=document.getElementById("new-tag")?.value||"Other";
+    const status=document.getElementById("new-status")?.value||"In Progress";
+    const notes=(document.getElementById("new-notes")?.value||"").trim();
+    const repo=(document.getElementById("new-repo")?.value||"").trim();
+    const sheet=(document.getElementById("new-sheet")?.value||"").trim();
     const msg=document.getElementById("add-msg");
     if(!name){if(msg)msg.textContent="Give it a name.";return}
     if(!/^https?:\/\//i.test(url)){if(msg)msg.textContent="Enter a full URL, starting with https://";return}
-    apps.push({id:"a"+Date.now(),name,url,desc,tag});
+    apps.push({id:"a"+Date.now(),name,url,desc,tag,status,notes,repo,sheet});
     const ok = await saveSettings();
     renderAll();
     renderManageBody();
